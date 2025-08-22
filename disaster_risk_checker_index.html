@@ -1,0 +1,84 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>石巻市 災害危険度判定ページ</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            color: white;
+            text-align: center;
+            padding: 50px;
+            transition: background-color 0.5s;
+        }
+        .location {
+            font-size: 1.5em;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>現在地の災害危険度を判定中...</h1>
+    <div class="location" id="locationMessage">位置情報を取得しています...</div>
+
+    <script>
+        function getDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371e3; // 地球の半径（メートル）
+            const φ1 = lat1 * Math.PI / 180;
+            const φ2 = lat2 * Math.PI / 180;
+            const Δφ = (lat2 - lat1) * Math.PI / 180;
+            const Δλ = (lon2 - lon1) * Math.PI / 180;
+
+            const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
+                      Math.cos(φ1) * Math.cos(φ2) *
+                      Math.sin(Δλ/2) * Math.sin(Δλ/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+
+            return R * c; // 距離（メートル）
+        }
+
+        const locations = [
+            { name: "石巻市役所", lat: 38.4345, lon: 141.3021, color: "blue" },
+            { name: "石ノ森萬画館", lat: 38.4340, lon: 141.3035, color: "red" },
+            { name: "日和山", lat: 38.4244, lon: 141.3081, color: "red" },
+            { name: "ささえあいセンター", lat: 38.43451205, lon: 141.30153464, color: "green" }
+        ];
+
+        function checkLocation(position) {
+            const userLat = position.coords.latitude;
+            const userLon = position.coords.longitude;
+            let found = false;
+
+            for (const loc of locations) {
+                const distance = getDistance(userLat, userLon, loc.lat, loc.lon);
+                if (distance < 300) {
+                    document.body.style.backgroundColor = loc.color;
+                    document.getElementById("locationMessage").textContent =
+                        `この場所は ${loc.name} 付近です（${loc.color}）`;
+                    found = true;
+                    break;
+                }
+            }
+
+            if (!found) {
+                document.body.style.backgroundColor = "gray";
+                document.getElementById("locationMessage").textContent =
+                    "特に高い災害危険度はありません（灰色）";
+            }
+        }
+
+        function showError(error) {
+            document.body.style.backgroundColor = "gray";
+            document.getElementById("locationMessage").textContent =
+                "位置情報の取得に失敗しました。";
+        }
+
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(checkLocation, showError);
+        } else {
+            showError();
+        }
+    </script>
+</body>
+</html>
